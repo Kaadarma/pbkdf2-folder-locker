@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PBKDF2 Folder Locker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1014;
+      --card: #191b22;
+      --border: #2b2e3a;
+      --text: #f1f1f4;
+      --muted: #9ca3af;
+      --accent: #7c6fef;
+      --accent2: #a594f9;
+      --danger: #f87171;
+      --success: #4ade80;
+      --radius: 14px;
+    }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #202238, var(--bg) 45%);
+      color: var(--text);
+      font-family: Consolas, "Courier New", monospace;
+      padding: 40px 16px;
+    }
+    .container { max-width: 920px; margin: auto; }
+    .header { text-align: center; margin-bottom: 30px; }
+    .header h1 {
+      font-size: 34px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .header p { color: var(--muted); font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: rgba(25, 27, 34, .92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 10px 35px rgba(0,0,0,.25);
+    }
+    h2 { font-size: 18px; margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin: 14px 0 8px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f1014;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    input[type="file"]::file-selector-button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      margin-right: 10px;
+    }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      background: var(--accent);
+      color: white;
+      font-weight: bold;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { opacity: .9; }
+    .flash {
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      border: 1px solid;
+      font-size: 13px;
+    }
+    .flash.error { color: var(--danger); border-color: #7f1d1d; background: #2a1212; }
+    .flash.success { color: var(--success); border-color: #14532d; background: #112417; }
+    .info {
+      margin-top: 22px;
+      background: #101116;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-wrap: anywhere;
+    }
+    .info p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+    .flow {
+      margin-top: 28px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(16,17,22,.8);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+    code { color: var(--accent2); }
+    footer { text-align: center; color: var(--muted); margin-top: 30px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>PBKDF2 Folder Locker</h1>
+      <p>Pengunci folder lokal: PBKDF2-HMAC-SHA256 + AES-256-GCM</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="grid">
+      <div class="card">
+        <h2>🔒 Kunci Folder</h2>
+        <form method="POST" action="/encrypt" enctype="multipart/form-data">
+          <label>Pilih isi folder / banyak file</label>
+          <input type="file" name="files" multiple required />
+
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Masukkan password kuat..." required />
+
+          <label>Konfirmasi Password</label>
+          <input type="password" name="confirm" placeholder="Ulangi password..." required />
+
+          <button type="submit">ENKRIPSI JADI .folderenc</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>🔓 Buka Folder</h2>
+        <form method="POST" action="/decrypt" enctype="multipart/form-data">
+          <label>Upload file .folderenc</label>
+          <input type="file" name="file" accept=".folderenc" required />
+
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Password yang sama saat enkripsi..." required />
+
+          <button type="submit">DEKRIPSI JADI ZIP</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>🔍 Cek Header</h2>
+        <form method="POST" action="/inspect" enctype="multipart/form-data">
+          <label>Upload file .folderenc</label>
+          <input type="file" name="file" accept=".folderenc" required />
+          <button type="submit">CEK INFO FILE</button>
+        </form>
+      </div>
+    </div>
+
+    {% if info %}
+    <div class="info">
+      <h2>Informasi Header .folderenc</h2>
+      <p><b>MAGIC:</b> {{ info.magic }}</p>
+      <p><b>VERSION:</b> {{ info.version }}</p>
+      <p><b>ITERATIONS:</b> {{ info.iterations }}</p>
+      <p><b>SALT:</b> {{ info.salt }}</p>
+      <p><b>NONCE:</b> {{ info.nonce }}</p>
+      <p><b>CIPHERTEXT Preview:</b> {{ info.ciphertext_preview }}</p>
+      <p><b>Ukuran Ciphertext:</b> {{ info.ciphertext_size }} bytes</p>
+    </div>
+    {% endif %}
+
+    <div class="flow">
+      <b>Alur Enkripsi:</b><br>
+      Folder/File → ZIP di memori → Password + Salt → PBKDF2-HMAC-SHA256 → AES Key 32 byte → AES-256-GCM → <code>.folderenc</code><br><br>
+      <b>Alur Dekripsi:</b><br>
+      <code>.folderenc</code> → Ambil Salt + Nonce + Iterasi → Password + PBKDF2 → AES Key → AES-GCM Decrypt → ZIP hasil folder
+    </div>
+
+    <footer>
+      File tidak disimpan permanen di server. Diproses di memori dan langsung dikembalikan sebagai download.
+    </footer>
+  </div>
+</body>
+</html>
